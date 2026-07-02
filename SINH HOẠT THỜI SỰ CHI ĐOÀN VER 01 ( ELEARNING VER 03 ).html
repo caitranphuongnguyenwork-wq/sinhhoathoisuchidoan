@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SINH HOẠT THỜI SỰ CHI ĐOÀN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+            background-attachment: fixed;
+            overflow: hidden; 
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 1);
+        }
+        .glass-input {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid #cbd5e1;
+            transition: all 0.3s;
+        }
+        .glass-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+            background: #fff;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #93c5fd; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #60a5fa; }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter { animation: slideInRight 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="text-gray-800 h-screen w-screen">
+
+    <div id="app" class="h-full w-full flex"></div>
+    <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2"></div>
+    <div id="modal-container"></div>
+
+    <script>
+        // --- HỆ THỐNG HIỂN THỊ THÔNG BÁO & MODAL ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-green-500 text-white', error: 'bg-red-500 text-white', info: 'bg-blue-500 text-white', warning: 'bg-yellow-500 text-gray-900' };
+            const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle', warning: 'fa-exclamation-triangle' };
+            
+            toast.className = `toast-enter flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg ${colors[type]} font-medium text-sm min-w-[250px]`;
+            toast.innerHTML = `<i class="fas ${icons[type]} text-lg"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function showModal(title, content, actions = '') {
+            const container = document.getElementById('modal-container');
+            container.innerHTML = `
+                <div class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm z-[999] flex items-center justify-center p-4" id="custom-modal-backdrop">
+                    <div class="glass-panel rounded-2xl w-full max-w-lg shadow-2xl transform transition-all p-6 relative">
+                        <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 transition">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">${title}</h3>
+                        <div class="mb-6 text-gray-600">${content}</div>
+                        <div class="flex justify-end gap-3">${actions}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function closeModal() { document.getElementById('modal-container').innerHTML = ''; }
+
+        // --- KHỞI TẠO DỮ LIỆU ---
+        function initData() {
+            if (!localStorage.getItem('users')) {
+                const users = [];
+                for (let i = 1; i <= 5; i++) {
+                    users.push({ username: `nguoihoc${i}`, password: '123', progress: Math.floor(Math.random() * 100), isBlocked: false });
+                }
+                localStorage.setItem('users', JSON.stringify(users));
+            }
+            if (!localStorage.getItem('admins')) {
+                localStorage.setItem('admins', JSON.stringify([{ username: `admin`, password: '123' }]));
+            }
+            if (!localStorage.getItem('lectures')) {
+                localStorage.setItem('lectures', JSON.stringify([
+                    { 
+                        id: 1, 
+                        title: 'Bài 1: Khám phá Vòng tuần hoàn của Nước', 
+                        type: 'video',
+                        source: 'https://www.w3schools.com/html/mov_bbb.mp4',
+                        pdfLink: '',
+                        quizLink: 'https://forms.gle/demo',
+                        releaseDate: Date.now() - 100000 
+                    },
+                    { 
+                        id: 2, 
+                        title: 'Bài 2: Kiến thức Quang hợp (YouTube)', 
+                        type: 'youtube',
+                        source: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+                        pdfLink: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+                        quizLink: 'https://quizizz.com/demo',
+                        releaseDate: Date.now() - 50000 
+                    }
+                ]));
+            }
+        }
+        initData();
+
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+        const app = document.getElementById('app');
+
+        function render() {
+            if (!currentUser) renderLogin();
+            else if (currentUser.role === 'admin') renderAdminDashboard();
+            else renderUserDashboard();
+        }
+
+        // --- ĐĂNG NHẬP ---
+        function renderLogin() {
+            app.innerHTML = `
+                <div class="w-full h-full flex items-center justify-center p-4 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+                    <div class="glass p-10 rounded-3xl w-full max-w-md shadow-2xl relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-400 to-indigo-500"></div>
+                        <div class="text-center mb-8">
+                            <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
+                                <i class="fas fa-flag text-3xl"></i>
+                            </div>
+                            <h1 class="text-3xl font-extrabold text-gray-800">SINH HOẠT THỜI SỰ CHI ĐOÀN</h1>
+                            <p class="text-sm text-gray-500 mt-2 font-medium">Nền tảng học tập & sinh hoạt</p>
+                        </div>
+                        <div class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1 ml-1">Tài khoản</label>
+                                <div class="relative">
+                                    <i class="fas fa-user absolute left-4 top-3.5 text-gray-400"></i>
+                                    <input type="text" id="username" class="glass-input w-full pl-10 pr-4 py-3 rounded-xl" placeholder="Ví dụ: nguoihoc1">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1 ml-1">Mật khẩu</label>
+                                <div class="relative">
+                                    <i class="fas fa-lock absolute left-4 top-3.5 text-gray-400"></i>
+                                    <input type="password" id="password" class="glass-input w-full pl-10 pr-4 py-3 rounded-xl" placeholder="••••••••">
+                                </div>
+                            </div>
+                            <button onclick="handleLogin()" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold py-3 rounded-xl transition shadow-lg">
+                                Khởi hành ngay <i class="fas fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleLogin() {
+            const userIn = document.getElementById('username').value.trim();
+            const passIn = document.getElementById('password').value.trim();
+            if(!userIn || !passIn) return showToast('Vui lòng nhập đủ thông tin!', 'warning');
+
+            const users = JSON.parse(localStorage.getItem('users'));
+            const admins = JSON.parse(localStorage.getItem('admins'));
+
+            const admin = admins.find(a => a.username === userIn && a.password === passIn);
+            if (admin) {
+                currentUser = { role: 'admin', username: admin.username };
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                return render();
+            }
+
+            const user = users.find(u => u.username === userIn && u.password === passIn);
+            if (user) {
+                if (user.isBlocked) return showToast('Tài khoản đã bị khóa!', 'error');
+                currentUser = { role: 'user', username: user.username };
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                return render();
+            }
+            showToast('Sai tài khoản hoặc mật khẩu!', 'error');
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            render();
+        }
+
+        // --- SIDEBAR ---
+        function getSidebarHTML(activeTab) {
+            const role = currentUser.role;
+            const menuItems = role === 'admin' 
+                ? [{ id: 'dashboard', icon: 'fa-chart-pie', text: 'Thống kê' }, { id: 'users', icon: 'fa-users', text: 'Người học' }, { id: 'content', icon: 'fa-video', text: 'Quản lý Bài giảng' }]
+                : [{ id: 'dashboard', icon: 'fa-home', text: 'Bàn học' }];
+
+            const navLinks = menuItems.map(item => `
+                <a href="#" onclick="event.preventDefault(); render${role === 'admin' ? 'Admin' : 'User'}${item.id === 'dashboard' ? 'Dashboard' : capitalize(item.id)}()" 
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === item.id ? 'bg-blue-500 text-white shadow-md' : 'text-gray-600 hover:bg-blue-50 hover:text-blue-600'}">
+                    <i class="fas ${item.icon} w-5 text-center"></i>
+                    <span class="font-medium">${item.text}</span>
+                </a>
+            `).join('');
+
+            return `
+                <div class="w-64 glass-panel border-r border-white/50 h-full flex flex-col justify-between hidden md:flex z-10">
+                    <div>
+                        <div class="p-6 flex items-center gap-3 border-b border-gray-100">
+                            <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl text-white flex items-center justify-center shrink-0"><i class="fas fa-flag"></i></div>
+                            <span class="font-bold text-base text-gray-800 leading-tight">SINH HOẠT THỜI SỰ CHI ĐOÀN</span>
+                        </div>
+                        <div class="p-4 space-y-2">${navLinks}</div>
+                    </div>
+                    <div class="p-4 border-t border-gray-100">
+                        <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-4 py-2 text-red-500 hover:bg-red-50 rounded-lg transition font-medium text-sm">
+                            <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        function capitalize(s) { return s[0].toUpperCase() + s.slice(1); }
+
+        // --- GIAO DIỆN ADMIN ---
+        function renderAdminDashboard() {
+            const admins = JSON.parse(localStorage.getItem('admins'));
+            const me = admins.find(a => a.username === currentUser.username);
+
+            app.innerHTML = `
+                ${getSidebarHTML('dashboard')}
+                <div class="flex-1 p-6 md:p-10 overflow-y-auto custom-scrollbar">
+                    
+                    <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-8 text-white shadow-xl mb-8 relative overflow-hidden">
+                        <div class="absolute -right-10 -top-10 text-white/10 text-[150px]"><i class="fas fa-user-shield"></i></div>
+                        <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center">
+                            <div>
+                                <h2 class="text-3xl font-bold mb-2 flex items-center gap-3">
+                                    Xin chào Quản trị viên: ${me.username}! 🚀
+                                </h2>
+                                <p class="text-blue-100">Chào mừng bạn đến với trang quản trị hệ thống.</p>
+                            </div>
+                            <div class="flex gap-2 mt-4 md:mt-0">
+                                <button onclick="promptChangeUsername()" class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-xl text-sm font-medium transition backdrop-blur flex items-center gap-2">
+                                    <i class="fas fa-user-edit"></i> Đổi tên
+                                </button>
+                                <button onclick="promptChangePassword()" class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-xl text-sm font-medium transition backdrop-blur flex items-center gap-2">
+                                    <i class="fas fa-key"></i> Đổi mật khẩu
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h2 class="text-3xl font-extrabold mb-8 text-gray-800">Tổng quan Hệ thống</h2>
+                    <div class="glass-panel p-6 rounded-2xl shadow-sm bg-white border border-gray-100">
+                        <p class="text-gray-600">Chuyển sang tab <strong>"Người học"</strong> hoặc <strong>"Quản lý Bài giảng"</strong> ở menu bên trái để cấu hình hệ thống.</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAdminUsers() {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            
+            const rowsHTML = users.map((u, index) => `
+                <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                    <td class="p-4 text-gray-500 text-sm">${index + 1}</td>
+                    <td class="p-4 font-bold text-gray-700">${u.username}</td>
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-full bg-gray-200 rounded-full h-2 max-w-[150px]">
+                              <div class="bg-green-500 h-2 rounded-full" style="width: ${u.progress}%"></div>
+                            </div>
+                            <span class="text-xs text-gray-500 font-medium">${u.progress}%</span>
+                        </div>
+                    </td>
+                    <td class="p-4">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="resetUserPassword('${u.username}')" class="bg-yellow-100 hover:bg-yellow-200 text-yellow-700 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1" title="Cấp lại mật khẩu mặc định (abc123)">
+                                <i class="fas fa-key"></i> Đặt lại MK
+                            </button>
+                            <button onclick="resetUserProgress('${u.username}')" class="bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1" title="Reset tiến trình học tập về 0%">
+                                <i class="fas fa-undo"></i> Reset Tiến độ
+                            </button>
+                            <button onclick="deleteUser('${u.username}')" class="bg-red-100 hover:bg-red-200 text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            app.innerHTML = `
+                ${getSidebarHTML('users')}
+                <div class="flex-1 p-6 md:p-10 overflow-y-auto custom-scrollbar bg-gray-50">
+                    <h2 class="text-3xl font-extrabold mb-6 text-gray-800">Quản lý Học viên</h2>
+                    
+                    <div class="glass-panel p-6 rounded-2xl shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-end bg-white">
+                        <div class="flex-1">
+                            <label class="block text-xs font-bold text-gray-600 mb-2">Thêm học viên mới (Tạo tài khoản)</label>
+                            <input type="text" id="new-user-name" placeholder="Nhập tên đăng nhập mới..." class="glass-input w-full px-4 py-2.5 rounded-xl text-sm">
+                        </div>
+                        <button onclick="addNewUser()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl shadow transition flex items-center gap-2 whitespace-nowrap">
+                            <i class="fas fa-plus"></i> Thêm người học
+                        </button>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl shadow-sm overflow-hidden bg-white border border-gray-100">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left min-w-[700px]">
+                                <thead>
+                                    <tr class="bg-gray-50 border-b border-gray-100">
+                                        <th class="p-4 text-xs font-bold text-gray-500 uppercase">STT</th>
+                                        <th class="p-4 text-xs font-bold text-gray-500 uppercase">Tên đăng nhập</th>
+                                        <th class="p-4 text-xs font-bold text-gray-500 uppercase w-1/3">Tiến trình học tập</th>
+                                        <th class="p-4 text-xs font-bold text-gray-500 uppercase">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rowsHTML || '<tr><td colspan="4" class="p-6 text-center text-gray-500">Chưa có học viên nào trong hệ thống.</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function addNewUser() {
+            const input = document.getElementById('new-user-name');
+            const newName = input.value.trim();
+            if(!newName) return showToast('Vui lòng nhập tên đăng nhập!', 'warning');
+            
+            let users = JSON.parse(localStorage.getItem('users')) || [];
+            if(users.some(u => u.username === newName)) return showToast('Tên đăng nhập đã tồn tại!', 'error');
+
+            users.push({ username: newName, password: '123', progress: 0, isBlocked: false });
+            localStorage.setItem('users', JSON.stringify(users));
+            showToast('Đã thêm học viên mới thành công!', 'success');
+            renderAdminUsers();
+        }
+
+        function resetUserPassword(username) {
+            if(confirm(`Bạn có chắc chắn muốn cấp lại mật khẩu cho "${username}" thành "abc123"?`)) {
+                let users = JSON.parse(localStorage.getItem('users'));
+                let user = users.find(u => u.username === username);
+                if(user) {
+                    user.password = 'abc123';
+                    localStorage.setItem('users', JSON.stringify(users));
+                    showToast(`Đã cấp lại mật khẩu cho ${username}`, 'success');
+                }
+            }
+        }
+
+        function resetUserProgress(username) {
+            if(confirm(`Bạn có chắc chắn muốn reset tiến trình học tập của "${username}" về 0%? Hành động này không thể hoàn tác.`)) {
+                let users = JSON.parse(localStorage.getItem('users'));
+                let user = users.find(u => u.username === username);
+                if(user) {
+                    user.progress = 0;
+                    localStorage.setItem('users', JSON.stringify(users));
+                    showToast(`Đã reset tiến trình của ${username} về 0%`, 'success');
+                    renderAdminUsers();
+                }
+            }
+        }
+
+        function deleteUser(username) {
+            if(confirm(`Xóa hoàn toàn dữ liệu của học viên "${username}"?`)) {
+                let users = JSON.parse(localStorage.getItem('users'));
+                users = users.filter(u => u.username !== username);
+                localStorage.setItem('users', JSON.stringify(users));
+                showToast(`Đã xóa học viên ${username}`, 'info');
+                renderAdminUsers();
+            }
+        }
+
+        function renderAdminContent() {
+            const lectures = JSON.parse(localStorage.getItem('lectures')) || [];
+            const now = Date.now();
+            
+            const dateObj = new Date();
+            dateObj.setMinutes(dateObj.getMinutes() - dateObj.getTimezoneOffset());
+            const currentDateTime = dateObj.toISOString().slice(0,16);
+
+            let listHTML = lectures.map(l => `
+                <div class="flex justify-between items-center p-4 bg-white rounded-xl border border-gray-100 shadow-sm mb-3">
+                    <div>
+                        <span class="font-bold text-gray-800">${l.title}</span>
+                        <div class="text-xs text-gray-500 mt-1">
+                            <i class="fas fa-clock"></i> ${l.releaseDate <= now ? '<span class="text-green-500">Đã phát hành</span>' : `<span class="text-yellow-500">Lên lịch: ${new Date(l.releaseDate).toLocaleString('vi-VN')}</span>`}
+                            <span class="mx-2">|</span> Loại: ${l.type.toUpperCase()}
+                        </div>
+                    </div>
+                    <button onclick="deleteLecture(${l.id})" class="text-red-500 hover:bg-red-50 p-2 rounded transition"><i class="fas fa-trash"></i></button>
+                </div>
+            `).reverse().join('');
+
+            app.innerHTML = `
+                ${getSidebarHTML('content')}
+                <div class="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar">
+                    <h2 class="text-3xl font-extrabold text-gray-800 mb-6 border-b pb-4">Quản lý & Đăng tải Bài giảng</h2>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-1">
+                            <div class="glass-panel p-6 rounded-2xl shadow-sm bg-white">
+                                <h3 class="text-lg font-bold mb-4"><i class="fas fa-cloud-upload-alt text-blue-500 mr-2"></i> Thêm bài học mới</h3>
+                                <form id="upload-form" onsubmit="event.preventDefault(); submitLecture();" class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-600 mb-1">Tiêu đề bài giảng *</label>
+                                        <input type="text" id="l-title" required class="glass-input w-full px-3 py-2 rounded-lg text-sm" placeholder="VD: Bài 3: Hệ Mặt Trời">
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-600 mb-1">Định dạng chính</label>
+                                        <select id="l-type" class="glass-input w-full px-3 py-2 rounded-lg text-sm" onchange="toggleSourceType()">
+                                            <option value="youtube">YouTube Link</option>
+                                            <option value="video">Video Trực tiếp / Drive MP4</option>
+                                            <option value="pdf">Chỉ hiển thị PDF</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div id="source-container">
+                                        <label class="block text-xs font-bold text-gray-600 mb-1">Nguồn nội dung (Link hoặc File)</label>
+                                        <input type="text" id="l-source" class="glass-input w-full px-3 py-2 rounded-lg text-sm mb-2" placeholder="Dán link YouTube, Google Drive...">
+                                        <div class="relative">
+                                            <input type="file" id="l-file" class="hidden" onchange="document.getElementById('file-name').innerText = this.files[0].name">
+                                            <button type="button" onclick="document.getElementById('l-file').click()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm py-2 rounded-lg border border-dashed border-gray-400 transition flex items-center justify-center gap-2">
+                                                <i class="fas fa-file-upload"></i> Chọn File từ máy tính
+                                            </button>
+                                            <p id="file-name" class="text-xs text-gray-500 mt-1 text-center truncate"></p>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-600 mb-1">Tài liệu PDF (Không bắt buộc)</label>
+                                        <input type="text" id="l-pdf" class="glass-input w-full px-3 py-2 rounded-lg text-sm" placeholder="Dán link Google Drive PDF...">
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-600 mb-1">Link Trắc nghiệm (Quiz/Bài tập)</label>
+                                        <input type="text" id="l-quiz" class="glass-input w-full px-3 py-2 rounded-lg text-sm" placeholder="Link Google Form, Quizizz, Azota...">
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-600 mb-1">Ngày giờ phát hành (Lên lịch)</label>
+                                        <input type="datetime-local" id="l-date" value="${currentDateTime}" class="glass-input w-full px-3 py-2 rounded-lg text-sm">
+                                    </div>
+
+                                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg shadow transition">
+                                        <i class="fas fa-save mr-1"></i> Đăng tải bài giảng
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <div class="glass-panel p-6 rounded-2xl shadow-sm h-[calc(100vh-140px)] flex flex-col bg-white">
+                                <h3 class="text-lg font-bold mb-4">Danh sách Bài giảng đã tải lên</h3>
+                                <div class="flex-1 overflow-y-auto custom-scrollbar pr-2">
+                                    ${listHTML || '<p class="text-gray-500 text-sm">Chưa có bài giảng nào.</p>'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleSourceType() {
+            const type = document.getElementById('l-type').value;
+            const container = document.getElementById('source-container');
+            if(type === 'pdf') container.style.display = 'none';
+            else container.style.display = 'block';
+        }
+
+        function submitLecture() {
+            const title = document.getElementById('l-title').value;
+            const type = document.getElementById('l-type').value;
+            const sourceLink = document.getElementById('l-source').value;
+            const fileInput = document.getElementById('l-file').files[0];
+            const pdfLink = document.getElementById('l-pdf').value;
+            const quizLink = document.getElementById('l-quiz').value;
+            const dateStr = document.getElementById('l-date').value;
+
+            let finalSource = sourceLink;
+            if(!finalSource && fileInput) {
+                finalSource = URL.createObjectURL(fileInput);
+            }
+            if(type !== 'pdf' && !finalSource) return showToast('Vui lòng nhập link nguồn hoặc chọn file!', 'warning');
+
+            const releaseDate = new Date(dateStr).getTime();
+            let lectures = JSON.parse(localStorage.getItem('lectures')) || [];
+            const newId = lectures.length > 0 ? Math.max(...lectures.map(l => l.id)) + 1 : 1;
+
+            lectures.push({
+                id: newId,
+                title, type, source: finalSource, pdfLink, quizLink, releaseDate
+            });
+            localStorage.setItem('lectures', JSON.stringify(lectures));
+            showToast('Đã lưu bài giảng thành công!');
+            renderAdminContent();
+        }
+
+        function deleteLecture(id) {
+            let lectures = JSON.parse(localStorage.getItem('lectures'));
+            lectures = lectures.filter(l => l.id !== id);
+            localStorage.setItem('lectures', JSON.stringify(lectures));
+            renderAdminContent();
+        }
+
+        // --- GIAO DIỆN NGƯỜI DÙNG ---
+        function renderUserDashboard() {
+            const users = JSON.parse(localStorage.getItem('users'));
+            const me = users.find(u => u.username === currentUser.username);
+            const lectures = JSON.parse(localStorage.getItem('lectures')) || [];
+            const now = Date.now();
+
+            const published = lectures.filter(l => l.releaseDate <= now);
+            const upcoming = lectures.filter(l => l.releaseDate > now);
+
+            app.innerHTML = `
+                ${getSidebarHTML('dashboard')}
+                <div class="flex-1 overflow-y-auto p-4 md:p-8 pb-32 relative custom-scrollbar">
+                    
+                    <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-8 text-white shadow-xl mb-8 relative overflow-hidden">
+                        <div class="absolute -right-10 -top-10 text-white/10 text-[150px]"><i class="fas fa-book-reader"></i></div>
+                        <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center">
+                            <div>
+                                <h2 class="text-3xl font-bold mb-2 flex items-center gap-3">
+                                    Xin chào, ${me.username}! 🚀
+                                </h2>
+                                <p class="text-blue-100">Hãy tiếp tục lộ trình học tập của bạn.</p>
+                            </div>
+                            <div class="flex gap-2 mt-4 md:mt-0">
+                                <button onclick="promptChangeUsername()" class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-xl text-sm font-medium transition backdrop-blur flex items-center gap-2">
+                                    <i class="fas fa-user-edit"></i> Đổi tên
+                                </button>
+                                <button onclick="promptChangePassword()" class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-xl text-sm font-medium transition backdrop-blur flex items-center gap-2">
+                                    <i class="fas fa-key"></i> Đổi mật khẩu
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 class="text-2xl font-extrabold text-gray-800 mb-6">Lộ trình học tập</h3>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">
+                        ${published.map(l => `
+                            <div class="glass-panel p-5 rounded-2xl hover:shadow-xl transition-all cursor-pointer group border border-blue-100 relative bg-white" onclick="playLecture(${l.id})">
+                                <div class="absolute top-0 left-0 w-1.5 h-full bg-blue-500 rounded-l-2xl"></div>
+                                <div class="flex justify-between items-start mb-2 pl-2">
+                                    <span class="text-xs bg-blue-50 text-blue-600 px-3 py-1 rounded-md font-bold flex items-center gap-1">
+                                        <i class="fas ${l.type === 'pdf' ? 'fa-file-pdf' : 'fa-play-circle'}"></i> ${l.type.toUpperCase()}
+                                    </span>
+                                </div>
+                                <h4 class="font-bold text-lg text-gray-800 mb-2 pl-2 group-hover:text-blue-600 transition">${l.title}</h4>
+                            </div>
+                        `).join('')}
+                        
+                        ${upcoming.map(l => `
+                            <div class="glass-panel p-5 rounded-2xl opacity-70 bg-gray-50 border border-gray-200 relative">
+                                <div class="absolute inset-0 bg-gray-100/40 backdrop-blur-[1px] flex items-center justify-center rounded-2xl z-10">
+                                    <div class="bg-white px-4 py-2 rounded-full shadow text-sm font-bold text-gray-600 flex items-center gap-2">
+                                        <i class="fas fa-lock text-yellow-500"></i> Sẽ mở lúc: ${new Date(l.releaseDate).toLocaleString('vi-VN')}
+                                    </div>
+                                </div>
+                                <h4 class="font-bold text-lg text-gray-500 mb-2">${l.title}</h4>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- CÁC HÀM XỬ LÝ ĐỔI THÔNG TIN CÁ NHÂN (Hỗ trợ cả Admin & User) ---
+        function promptChangeUsername() {
+            showModal(
+                'Chỉnh sửa Tên đăng nhập',
+                `
+                    <p class="text-sm text-gray-500 mb-3">Vui lòng nhập tên đăng nhập mới. Tên này sẽ dùng để đăng nhập vào hệ thống ở các lần sau.</p>
+                    <input type="text" id="new-username-input" class="glass-input w-full px-4 py-3 rounded-xl font-medium" placeholder="Tên đăng nhập mới..." value="${currentUser.username}">
+                `,
+                `
+                    <button onclick="closeModal()" class="px-5 py-2.5 text-gray-600 font-medium hover:bg-gray-100 rounded-xl transition">Hủy bỏ</button>
+                    <button onclick="saveNewUsername()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow transition">Lưu thay đổi</button>
+                `
+            );
+        }
+
+        function saveNewUsername() {
+            const inputName = document.getElementById('new-username-input').value.trim();
+            if (!inputName) return showToast('Tên không được để trống!', 'warning');
+            
+            const storageKey = currentUser.role === 'admin' ? 'admins' : 'users';
+            let accounts = JSON.parse(localStorage.getItem(storageKey));
+
+            if (accounts.some(u => u.username === inputName && u.username !== currentUser.username)) {
+                return showToast('Tên đăng nhập này đã được sử dụng!', 'error');
+            }
+
+            const userIndex = accounts.findIndex(u => u.username === currentUser.username);
+            accounts[userIndex].username = inputName;
+            localStorage.setItem(storageKey, JSON.stringify(accounts));
+
+            currentUser.username = inputName;
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            
+            closeModal();
+            showToast('Đổi tên thành công! Vui lòng dùng tên này để đăng nhập lại lần sau.', 'success');
+            render();
+        }
+
+        function promptChangePassword() {
+            showModal(
+                'Đổi Mật khẩu',
+                `
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Mật khẩu hiện tại</label>
+                            <input type="password" id="old-pass-input" class="glass-input w-full px-4 py-2.5 rounded-xl font-medium" placeholder="Nhập mật khẩu hiện tại...">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Mật khẩu mới</label>
+                            <input type="password" id="new-pass-input" class="glass-input w-full px-4 py-2.5 rounded-xl font-medium" placeholder="Nhập mật khẩu mới...">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Xác nhận mật khẩu mới</label>
+                            <input type="password" id="confirm-pass-input" class="glass-input w-full px-4 py-2.5 rounded-xl font-medium" placeholder="Nhập lại mật khẩu mới...">
+                        </div>
+                    </div>
+                `,
+                `
+                    <button onclick="closeModal()" class="px-5 py-2.5 text-gray-600 font-medium hover:bg-gray-100 rounded-xl transition">Hủy bỏ</button>
+                    <button onclick="saveNewPassword()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow transition">Lưu mật khẩu</button>
+                `
+            );
+        }
+
+        function saveNewPassword() {
+            const oldPass = document.getElementById('old-pass-input').value;
+            const newPass = document.getElementById('new-pass-input').value;
+            const confirmPass = document.getElementById('confirm-pass-input').value;
+
+            if (!oldPass || !newPass || !confirmPass) return showToast('Vui lòng nhập đầy đủ thông tin!', 'warning');
+            if (newPass !== confirmPass) return showToast('Mật khẩu xác nhận không khớp!', 'error');
+
+            const storageKey = currentUser.role === 'admin' ? 'admins' : 'users';
+            let accounts = JSON.parse(localStorage.getItem(storageKey));
+            const userIndex = accounts.findIndex(u => u.username === currentUser.username);
+
+            if (accounts[userIndex].password !== oldPass) return showToast('Mật khẩu hiện tại không đúng!', 'error');
+
+            accounts[userIndex].password = newPass;
+            localStorage.setItem(storageKey, JSON.stringify(accounts));
+            
+            closeModal();
+            showToast('Đổi mật khẩu thành công!', 'success');
+        }
+
+        // --- TRÌNH PHÁT BÀI GIẢNG ---
+        function formatEmbedUrl(url, type) {
+            if (!url) return '';
+            if (type === 'youtube') {
+                // Regex được cải tiến để nhận diện chính xác mọi dạng liên kết từ Youtube
+                const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
+                const match = url.match(regExp);
+                if (match && match[1].length === 11) return `https://www.youtube.com/embed/${match[1]}`;
+                return url; 
+            }
+            if (url.includes('drive.google.com/file/d/')) {
+                return url.replace('/view', '/preview');
+            }
+            return url;
+        }
+
+        function playLecture(id) {
+            const lectures = JSON.parse(localStorage.getItem('lectures'));
+            const lecture = lectures.find(l => l.id === id);
+            if(!lecture) return;
+
+            let mainViewerHTML = '';
+            
+            if (lecture.type === 'youtube') {
+                const embedUrl = formatEmbedUrl(lecture.source, 'youtube');
+                mainViewerHTML = `<iframe src="${embedUrl}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+            } else if (lecture.type === 'video') {
+                mainViewerHTML = `
+                    <video controls controlsList="nodownload" class="w-full h-full object-contain bg-black">
+                        <source src="${lecture.source}" type="video/mp4">
+                        Trình duyệt của bạn không hỗ trợ thẻ video.
+                    </video>`;
+            } else if (lecture.type === 'pdf') {
+                const pdfUrl = formatEmbedUrl(lecture.pdfLink || lecture.source, 'pdf');
+                mainViewerHTML = `<iframe src="${pdfUrl}" class="w-full h-full bg-white" frameborder="0"></iframe>`;
+            }
+
+            let pdfButton = '';
+            if (lecture.pdfLink && lecture.type !== 'pdf') {
+                pdfButton = `
+                    <a href="${lecture.pdfLink}" target="_blank" class="w-full flex items-center justify-between p-3 bg-white hover:bg-gray-50 rounded-xl transition border border-gray-200 shadow-sm text-gray-700 mt-3">
+                        <div class="flex items-center gap-3"><i class="fas fa-file-pdf text-xl text-red-500"></i> <span class="font-medium text-sm">Xem Tài liệu PDF</span></div>
+                        <i class="fas fa-external-link-alt text-gray-400 text-xs"></i>
+                    </a>
+                `;
+            }
+
+            let quizButton = '';
+            if (lecture.quizLink) {
+                quizButton = `
+                    <div class="mt-6 border-t border-gray-200 pt-5">
+                        <h4 class="text-xs font-bold text-gray-500 mb-3 uppercase tracking-wider">Đánh giá Năng lực</h4>
+                        <a href="${lecture.quizLink}" target="_blank" class="w-full py-4 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 rounded-xl text-white font-bold shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2 transition transform hover:-translate-y-1">
+                            <i class="fas fa-tasks text-lg"></i> Làm Bài Trắc Nghiệm Ngay
+                        </a>
+                        <p class="text-center text-xs text-gray-400 mt-2">Mở trong tab mới</p>
+                    </div>
+                `;
+            }
+
+            app.innerHTML = `
+                ${getSidebarHTML('dashboard')}
+                <div class="flex-1 flex flex-col h-screen bg-gray-50 relative">
+                    <div class="p-4 bg-white flex justify-between items-center border-b border-gray-200 z-10 shadow-sm">
+                        <button onclick="renderUserDashboard()" class="text-gray-500 hover:text-blue-600 transition flex items-center gap-2 font-medium">
+                            <i class="fas fa-arrow-left"></i> Quay lại
+                        </button>
+                        <h2 class="font-bold text-lg text-gray-800 truncate px-4">${lecture.title}</h2>
+                        <div class="w-24"></div> 
+                    </div>
+
+                    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+                        <div class="flex-1 bg-gray-100 flex flex-col justify-center relative overflow-hidden">
+                            ${mainViewerHTML}
+                        </div>
+
+                        <div class="w-full lg:w-96 bg-white border-l border-gray-200 flex flex-col h-full overflow-y-auto">
+                            <div class="p-5 border-b border-gray-100 bg-gray-50">
+                                <h3 class="font-bold text-gray-800 text-sm uppercase">Hoạt động học tập</h3>
+                            </div>
+                            <div class="p-5 space-y-4 flex-1">
+                                <p class="text-sm text-gray-600 mb-4">Hãy xem hết nội dung bài giảng, sau đó tham khảo tài liệu và hoàn thành bài kiểm tra để tích lũy tiến trình nhé.</p>
+                                ${pdfButton}
+                                ${quizButton || '<p class="text-sm text-gray-400 italic">Không có bài tập trắc nghiệm cho phần này.</p>'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        render();
+    </script>
+</body>
+</html>
